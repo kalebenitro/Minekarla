@@ -899,15 +899,49 @@
 
 </div>
 
+<!-- Player do YouTube escondido (música Aliança - Tribalistas) -->
+<div id="youtubePlayerWrap" style="position:fixed; width:1px; height:1px; opacity:0; pointer-events:none; bottom:0; left:0; overflow:hidden; z-index:-1;">
+  <iframe
+    id="youtubePlayer"
+    width="1"
+    height="1"
+    src=""
+    title="Aliança - Tribalistas"
+    frameborder="0"
+    allow="autoplay; encrypted-media"
+    allowfullscreen
+  ></iframe>
+</div>
+
 <script>
 /* =========================================================
-   1. SENHA
+   MÚSICA DE FUNDO — YOUTUBE (dispara SÓ no botão Entrar)
+   ========================================================= */
+let musicaIniciada = false;
+
+function iniciarMusicaYouTube() {
+  if (musicaIniciada) return;
+  const iframe = document.getElementById('youtubePlayer');
+  if (!iframe) return;
+
+  // Carrega o player só agora, com autoplay a partir do segundo 7.
+  // Isso acontece DENTRO do clique do botão "Entrar",
+  // então o navegador libera o som.
+  iframe.src = "https://www.youtube.com/embed/3JiMr-HgHJ8?start=7&autoplay=1&loop=1&playlist=3JiMr-HgHJ8&controls=0&showinfo=0&modestbranding=1&rel=0&enablejsapi=1";
+
+  musicaIniciada = true;
+}
+
+/* =========================================================
+   SENHA
    ========================================================= */
 const SENHA_CORRETA = "saudade";
 function entrar(){
   const v = document.getElementById('senha').value.trim().toLowerCase();
   const erro = document.getElementById('erro');
   if(v === SENHA_CORRETA){
+    // dispara a música (dentro do clique, o navegador libera)
+    iniciarMusicaYouTube();
     document.getElementById('gate').classList.add('hidden');
     document.getElementById('app').classList.add('show');
     iniciarApp();
@@ -921,7 +955,7 @@ document.getElementById('senha').addEventListener('keydown', e => {
 });
 
 /* =========================================================
-   2. LÍRIOS SVG
+   LÍRIOS SVG
    ========================================================= */
 const LIRIO_SVG = `
 <svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg">
@@ -951,7 +985,7 @@ function renderizarLirios(){
 }
 
 /* =========================================================
-   3. PÉTALAS
+   PÉTALAS
    ========================================================= */
 function criarPetalas(containerId){
   const container = document.getElementById(containerId);
@@ -970,36 +1004,24 @@ function criarPetalas(containerId){
 }
 
 /* =========================================================
-   4. NAVEGAÇÃO ENTRE ETAPAS COM SCROLL CORRIGIDO
+   NAVEGAÇÃO ENTRE ETAPAS COM SCROLL CORRIGIDO
    ========================================================= */
 let etapaAtual = 1;
 const TOTAL_ETAPAS = 5;
 let etapaMaxima = 1;
 
-/* Faz scroll suave até o topo da etapa recém-exibida.
-   Usa reflow forçado + requestAnimationFrame + scroll duplo
-   para garantir que a rolagem NÃO seja interrompida e chegue
-   certinho, mesmo com animação de fade da etapa. */
 function scrollParaEtapa(idEtapa){
   const alvo = document.getElementById(idEtapa);
   if(!alvo) return;
 
-  // 1. Força reflow para que o navegador calcule o layout real
-  //    da etapa recém-exibida (display:block) antes de medir posição.
   void alvo.offsetHeight;
 
-  // 2. Agenda o scroll no próximo frame de pintura
   requestAnimationFrame(() => {
     const topo = alvo.getBoundingClientRect().top + window.pageYOffset - 10;
     window.scrollTo({ top: topo, behavior: 'smooth' });
 
-    // 3. Scroll de segurança: alguns navegadores mobile (principalmente
-    //    Android com barra de endereço dinâmica) cancelam o smooth scroll
-    //    se a página mudar de altura no meio do caminho. Este segundo
-    //    scroll garante que chegue no destino.
     setTimeout(() => {
       const topoAtual = alvo.getBoundingClientRect().top + window.pageYOffset - 10;
-      // Só corrige se ainda estiver longe do destino (evita "pular" de novo)
       if(Math.abs(window.pageYOffset - topoAtual) > 8){
         window.scrollTo({ top: topoAtual, behavior: 'smooth' });
       }
@@ -1009,9 +1031,8 @@ function scrollParaEtapa(idEtapa){
 
 function irPara(n){
   if(n < 1 || n > TOTAL_ETAPAS) return;
-  if(n > etapaMaxima + 1) return; // não pula etapas bloqueadas
+  if(n > etapaMaxima + 1) return;
 
-  // Esconde todas, mostra a nova
   document.querySelectorAll('.etapa').forEach(p => p.classList.remove('ativa'));
   const alvo = document.getElementById('etapa' + n);
   if(alvo) alvo.classList.add('ativa');
@@ -1019,16 +1040,13 @@ function irPara(n){
   etapaAtual = n;
   if(n > etapaMaxima) etapaMaxima = n;
 
-  // Atualiza indicador
   document.querySelectorAll('.etapa-indicador .dot').forEach((dot, i) => {
     dot.classList.toggle('ativo', (i + 1) === n);
   });
 
-  // Atualiza barra de progresso
   const pct = ((n - 1) / (TOTAL_ETAPAS - 1)) * 100;
   document.getElementById('progressBar').style.setProperty('--progress', pct + '%');
 
-  // Botões
   document.getElementById('btnVoltar').disabled = (n === 1);
   const btnCont = document.getElementById('btnContinuar');
   if(n === TOTAL_ETAPAS){
@@ -1040,7 +1058,6 @@ function irPara(n){
   }
   document.getElementById('navBotoes').style.display = (n === 1) ? 'none' : 'flex';
 
-  // Rola para o topo da nova etapa (DEPOIS que ela já está visível)
   scrollParaEtapa('etapa' + n);
 }
 
@@ -1048,7 +1065,7 @@ function proximaEtapa(){ irPara(etapaAtual + 1); }
 function voltarEtapa(){ irPara(etapaAtual - 1); }
 
 /* =========================================================
-   5. CARTA
+   CARTA
    ========================================================= */
 const TEXTO_CARTA = `Talvez você nem imagine, mas existe algo muito bonito em conhecer os pequenos detalhes de alguém. E quando te perguntei sobre as coisas que você gosta, percebi que cada uma delas carrega um pedacinho de quem você é.
 
@@ -1105,7 +1122,7 @@ function digitarCarta(){
 }
 
 /* =========================================================
-   6. FLIP CARDS
+   FLIP CARDS
    ========================================================= */
 const TOTAL_CARTOES = 3;
 let descobertos = 0;
@@ -1138,7 +1155,6 @@ function desbloquearFinal(){
   finalDesbloqueada = true;
   document.getElementById('finalMensagem').classList.add('desbloqueada');
 
-  // Scroll até a mensagem final após ela aparecer
   setTimeout(() => {
     const msg = document.getElementById('finalMensagem');
     const topo = msg.getBoundingClientRect().top + window.pageYOffset - 40;
@@ -1168,7 +1184,7 @@ function digitarFraseFinal(){
 }
 
 /* =========================================================
-   7. BAIXO DESEMPENHO
+   BAIXO DESEMPENHO
    ========================================================= */
 function detectarBaixoDesempenho(){
   const mem = navigator.deviceMemory || 4;
@@ -1181,14 +1197,13 @@ function detectarBaixoDesempenho(){
 }
 
 /* =========================================================
-   8. INIT
+   INIT
    ========================================================= */
 function iniciarApp(){
   detectarBaixoDesempenho();
   renderizarLirios();
   ['petalas1','petalas2','petalas3','petalas4','petalas5'].forEach(criarPetalas);
 
-  // Swipe mobile
   let tx = 0, ty = 0;
   document.getElementById('app').addEventListener('touchstart', e => {
     tx = e.changedTouches[0].screenX;
